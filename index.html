@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Isi Ulang Air Minum Zalfa — Sistem Pengelolaan Pesanan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: #ffffff; }
+      .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Login / Lock Screen Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-600/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 leading-tight">Isi Ulang Air Minum Zalfa</h2>
+          <p class="text-xs text-slate-500">Login Pengelola / Kasir Depot</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 mb-5 leading-relaxed">
+        Silakan masuk menggunakan akun pengelola terotorisasi untuk mengelola pesanan, status pembayaran, dan stok galon.
+      </p>
+
+      <form id="login-form" class="space-y-4" autocomplete="off">
+        <div>
+          <label for="login-user" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+          <input type="text" id="login-user" placeholder="Masukkan username pengelola" required
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none">
+        </div>
+        <div>
+          <label for="login-pin" class="block text-xs font-semibold text-slate-700 mb-1.5">Password / PIN</label>
+          <input type="password" id="login-pin" placeholder="Masukkan password akses" required
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none">
+          <p id="login-error" class="text-xs text-rose-600 font-medium mt-1.5 hidden">Username atau password yang Anda masukkan salah.</p>
+        </div>
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+          Masuk ke Sistem
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Riwayat & Penyesuaian Titipan Galon Kosong -->
+  <div id="titipan-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 id="modal-cust-name" class="text-base font-bold text-slate-900">Pelanggan</h3>
+          <p id="modal-cust-addr" class="text-xs text-slate-500">Alamat</p>
+        </div>
+        <button type="button" onclick="closeTitipanModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="my-4 p-4 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-medium text-sky-800 block">Saldo Galon Kosong Titipan</span>
+          <span class="text-[11px] text-sky-600">Jaminan tukar galon isi saat ini</span>
+        </div>
+        <span id="modal-cust-saldo" class="text-2xl font-extrabold text-sky-700">0 Galon</span>
+      </div>
+
+      <form id="titipan-adjust-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-4">
+        <input type="hidden" id="modal-cust-id">
+        <div class="sm:col-span-4">
+          <select id="titipan-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="MASUK">+ Titip Kosong</option>
+            <option value="KELUAR">- Ambil/Tukar</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <input type="number" id="titipan-qty" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-sky-500" placeholder="Jml">
+        </div>
+        <div class="sm:col-span-5">
+          <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+            Catat Mutasi
+          </button>
+        </div>
+        <div class="sm:col-span-12">
+          <input type="text" id="titipan-note" placeholder="Keterangan (misal: Titip galon kosong di depot)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+      </form>
+
+      <div class="text-xs font-bold text-slate-700 mb-2">Riwayat Mutasi Galon Kosong</div>
+      <div id="modal-cust-history" class="overflow-y-auto flex-1 space-y-2 pr-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+      <p id="confirm-desc" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button type="button" id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-none">Isi Ulang Air Minum Zalfa</h1>
+            <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+              <span>Sistem Pengelolaan Pesanan</span>
+              <span id="db-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[10px]">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Aktif
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="header-stock-pill" class="hidden sm:flex px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 items-center gap-2">
+            <span id="header-stock-dot" class="w-2 h-2 rounded-full bg-sky-600"></span>
+            <span class="text-xs font-medium text-slate-600">Stok Isi:</span>
+            <span id="header-stock-val" class="text-xs font-bold text-sky-900">0 Galon</span>
+          </div>
+          <div class="hidden md:flex px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 items-center gap-1.5">
+            <span class="text-xs text-slate-500">Harga:</span>
+            <span id="header-price-val" class="text-xs font-bold text-slate-800">Rp 5.000</span>
+          </div>
+          <button type="button" onclick="lockSystem()" title="Keluar / Kunci Layar" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-1 overflow-x-auto pb-2 pt-1 -mx-1 px-1" aria-label="Navigasi Utama">
+        <button type="button" onclick="switchTab('tab-pesanan')" id="btn-tab-pesanan"
+          class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-sky-600 text-white shadow-xs cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Catat Pesanan
+        </button>
+        <button type="button" onclick="switchTab('tab-antrean')" id="btn-tab-antrean"
+          class="nav-tab px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Status &amp; Pembayaran
+          <span id="badge-pending" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+        <button type="button" onclick="switchTab('tab-pelanggan')" id="btn-tab-pelanggan"
+          class="nav-tab px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Pelanggan &amp; Galon Titipan
+        </button>
+        <button type="button" onclick="switchTab('tab-laporan')" id="btn-tab-laporan"
+          class="nav-tab px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Rekap Harian &amp; Restock
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- Low Stock Alert Banner -->
+    <div id="low-stock-alert" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-amber-900">Stok Galon Siap Jual Menipis (&lt; 10 Galon)</p>
+          <p class="text-xs text-amber-700">Segera lakukan pengisian ulang (restock) agar pelanggan ambil sendiri tidak kehabisan galon.</p>
+        </div>
+      </div>
+      <button type="button" onclick="switchTab('tab-laporan')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold self-start sm:self-auto transition cursor-pointer">
+        Catat Restock
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: CATAT PESANAN BARU                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-pesanan" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Pencatatan Pesanan Galon</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Input pesanan datang langsung atau pesan singkat/telepon</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
+            Stok: <strong id="form-available-stock" class="text-sky-700">0</strong> Galon
+          </span>
+        </div>
+
+        <form id="order-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">Saluran Pemesanan</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="channel" value="Pesan Online / WA" class="peer sr-only" checked>
+                <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-sky-600 peer-checked:bg-sky-50/70 transition flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center">
+                    <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+                  </span>
+                  <span class="text-sm font-medium text-slate-800">Pesan Online / Telp</span>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="channel" value="Datang Langsung" class="peer sr-only">
+                <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-sky-600 peer-checked:bg-sky-50/70 transition flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center">
+                    <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+                  </span>
+                  <span class="text-sm font-medium text-slate-800">Datang Langsung</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="regular-customer-box" class="hidden p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
+            <label for="select-regular-customer" class="block text-xs font-semibold text-sky-900 mb-1.5">Isi Cepat dari Pelanggan Tetap</label>
+            <select id="select-regular-customer" onchange="fillFromRegularCustomer()"
+                    class="w-full px-3 py-2 rounded-xl border border-sky-300 text-xs font-medium bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+              <option value="">-- Pilih Nama Pelanggan Langganan --</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="nama" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pelanggan <span class="text-rose-500">*</span></label>
+              <input type="text" id="nama" required placeholder="Contoh: Ibu Siti Aminah"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none">
+            </div>
+            <div>
+              <label for="waktu" class="block text-xs font-semibold text-slate-700 mb-1.5">Waktu Pemesanan <span class="text-rose-500">*</span></label>
+              <input type="datetime-local" id="waktu" required
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1.5">Alamat Lengkap <span class="text-rose-500">*</span></label>
+            <textarea id="alamat" rows="2" required placeholder="Contoh: Jl. Z.A. Pagar Alam Gg. Melati No. 14"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="jumlah" class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Galon <span class="text-rose-500">*</span></label>
+              <div class="flex items-center">
+                <button type="button" onclick="adjustQty(-1)" class="px-3.5 py-2.5 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">-</button>
+                <input type="number" id="jumlah" min="1" max="100" value="1" required oninput="updateOrderPreview()"
+                       class="w-full py-2.5 text-center border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                <button type="button" onclick="adjustQty(1)" class="px-3.5 py-2.5 rounded-r-xl border border-l-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">+</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="jarak" class="block text-xs font-semibold text-slate-700 mb-1.5">Jarak dari Depot (km) <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <input type="number" id="jarak" step="0.1" min="0" value="1.5" required oninput="updateOrderPreview()"
+                       class="w-full px-3.5 py-2.5 pr-12 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none">
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">km</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="payment-status" class="block text-xs font-semibold text-slate-700 mb-1.5">Status Pembayaran</label>
+              <select id="payment-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                <option value="Belum Bayar">Belum Bayar (Bayar di Tempat)</option>
+                <option value="Lunas">Lunas (Tunai / Transfer)</option>
+              </select>
+            </div>
+            <div>
+              <label for="galon-kosong-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Galon Kosong Diterima/Dititip</label>
+              <input type="number" id="galon-kosong-input" min="0" value="1"
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <input type="checkbox" id="save-as-regular" class="w-4 h-4 rounded text-sky-600 border-slate-300 focus:ring-sky-500">
+            <label for="save-as-regular" class="text-xs text-slate-600 font-medium cursor-pointer">
+              Simpan ke database <b>Pelanggan Tetap</b> &amp; perbarui saldo galon kosong titipan
+            </label>
+          </div>
+
+          <!-- Penentuan Layanan Otomatis Berdasarkan Jarak -->
+          <div id="distance-rule-card" class="p-4 rounded-2xl bg-sky-50 border border-sky-200 transition-all">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div id="rule-icon-box" class="p-2.5 rounded-xl bg-sky-600 text-white shrink-0 mt-0.5">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+                </div>
+                <div>
+                  <span id="rule-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-200/70 text-sky-900 mb-1">
+                    Jarak &le; 3 km
+                  </span>
+                  <h3 id="rule-title" class="text-sm font-bold text-slate-900">Diantar oleh Penjual ke Pelanggan</h3>
+                  <p id="rule-desc" class="text-xs text-slate-600 mt-0.5">Lokasi berada dalam radius layanan antar Isi Ulang Air Minum Zalfa.</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[11px] text-slate-500 block">Total Bayar</span>
+                <span id="preview-total-price" class="text-base font-extrabold text-slate-900">Rp 5.000</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-order"
+                  class="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Simpan Data Pesanan
+          </button>
+        </form>
+      </div>
+
+      <!-- Ringkasan Pesanan Terbaru & Log Galon Belum Siap -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Pesanan Terbaru</h3>
+              <p class="text-xs text-slate-500">Daftar transaksi tersimpan di Supabase</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-load-sample" onclick="loadSampleData()" class="text-xs font-semibold text-slate-600 hover:text-sky-700 bg-slate-100 hover:bg-sky-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                Isi Data Simulasi
+              </button>
+              <button type="button" onclick="switchTab('tab-antrean')" class="text-xs font-semibold text-sky-600 hover:text-sky-800 cursor-pointer">
+                Semua &rarr;
+              </button>
+            </div>
+          </div>
+
+          <div id="recent-orders-list" class="space-y-3 flex-1 overflow-y-auto max-h-[420px] pr-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-slate-800">Log Galon Belum Siap (Ambil &gt; 3 km)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Tercatat <strong id="kpi-not-ready-count" class="text-rose-600">0 kali</strong> kejadian pelanggan datang tapi stok belum siap</p>
+          </div>
+          <button type="button" onclick="recordNotReadyIncident()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold shrink-0 transition cursor-pointer">
+            + Catat Kejadian
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: STATUS PENGANTARAN, PEMBAYARAN & DURASI PELAYANAN            -->
+    <!-- =================================================================== -->
+    <section id="tab-antrean" class="tab-content hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Status Pesanan &amp; Pembayaran</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Perbarui status menjadi "Sudah Diantar" / "Sudah Diambil" dan kelola status pembayaran pelanggan.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="search-order" oninput="renderOrdersTable()" placeholder="Cari nama / alamat..."
+                   class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-sky-500 outline-none w-full sm:w-48">
+            <select id="filter-status" onchange="renderOrdersTable()"
+                    class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+              <option value="ALL">Semua Status</option>
+              <option value="PENDING">Belum Selesai</option>
+              <option value="UNPAID">Belum Bayar</option>
+              <option value="DELIVERY">Diantar (&le; 3 km)</option>
+              <option value="PICKUP">Ambil Sendiri (&gt; 3 km)</option>
+              <option value="DONE">Selesai</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto mt-4">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                <th class="py-3 px-3.5 rounded-tl-xl">Waktu &amp; Durasi</th>
+                <th class="py-3 px-3.5">Pelanggan &amp; Alamat</th>
+                <th class="py-3 px-3.5 text-center">Jml</th>
+                <th class="py-3 px-3.5">Jarak &amp; Layanan</th>
+                <th class="py-3 px-3.5">Pembayaran</th>
+                <th class="py-3 px-3.5">Status Pesanan</th>
+                <th class="py-3 px-3.5 text-right rounded-tr-xl">Aksi Pengelola</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PELANGGAN TETAP & RIWAYAT TITIPAN GALON KOSONG               -->
+    <!-- =================================================================== -->
+    <section id="tab-pelanggan" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs self-start">
+          <h3 class="text-base font-bold text-slate-900">Tambah Pelanggan Tetap</h3>
+          <p class="text-xs text-slate-500 mt-0.5 mb-4">Pendataan pelanggan langganan &amp; jaminan galon kosong</p>
+
+          <form id="customer-form" class="space-y-3.5">
+            <div>
+              <label for="cust-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan <span class="text-rose-500">*</span></label>
+              <input type="text" id="cust-nama" required placeholder="Nama lengkap pelanggan"
+                     class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+              <label for="cust-hp" class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+              <input type="text" id="cust-hp" placeholder="08xxxxxxxxxx"
+                     class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+            </div>
+            <div>
+              <label for="cust-alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap <span class="text-rose-500">*</span></label>
+              <textarea id="cust-alamat" rows="2" required placeholder="Alamat rumah / warung"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="cust-jarak" class="block text-xs font-semibold text-slate-700 mb-1">Jarak (km) <span class="text-rose-500">*</span></label>
+                <input type="number" id="cust-jarak" step="0.1" min="0" value="1.0" required
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label for="cust-titipan" class="block text-xs font-semibold text-slate-700 mb-1">Titipan Awal</label>
+                <input type="number" id="cust-titipan" min="0" value="0"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-sky-500 outline-none">
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition cursor-pointer">
+              Simpan Pelanggan Tetap
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Database Pelanggan Tetap &amp; Titipan Galon Kosong</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Mencegah selisih aset galon kosong keluar dan masuk</p>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-right">
+              <span class="text-[11px] text-indigo-700 block font-medium">Total Galon Kosong Titipan</span>
+              <span id="total-titipan-badge" class="text-sm font-extrabold text-indigo-900">0 Galon</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto mt-4">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                  <th class="py-3 px-3.5 rounded-tl-xl">Nama &amp; Kontak</th>
+                  <th class="py-3 px-3.5">Alamat &amp; Jarak</th>
+                  <th class="py-3 px-3.5 text-center">Saldo Galon Kosong</th>
+                  <th class="py-3 px-3.5 text-right rounded-tr-xl">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="customers-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: REKAP HARIAN, RESTOCK GALON & PENGATURAN HARGA               -->
+    <!-- =================================================================== -->
+    <section id="tab-laporan" class="tab-content hidden space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-card">
+          <span class="text-xs font-medium text-slate-500">Total Pendapatan (Lunas)</span>
+          <p id="kpi-revenue" class="text-2xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+          <p id="kpi-unpaid" class="text-xs text-amber-600 font-medium mt-1">Piutang Belum Bayar: Rp 0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-card">
+          <span class="text-xs font-medium text-slate-500">Total Galon Terjual</span>
+          <p id="kpi-sold" class="text-2xl font-extrabold text-slate-900 mt-1">0 Galon</p>
+          <p id="kpi-delivery-split" class="text-xs text-slate-500 mt-1">0 Diantar &bull; 0 Ambil Sendiri</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-card">
+          <span class="text-xs font-medium text-slate-500">Sisa Stok Galon Siap Jual</span>
+          <p id="kpi-stock" class="text-2xl font-extrabold text-sky-600 mt-1">0 Galon</p>
+          <p class="text-xs text-slate-500 mt-1">Batas aman minimal: 10 galon</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs print-card">
+          <span class="text-xs font-medium text-slate-500">Total Transaksi Tercatat</span>
+          <p id="kpi-tx-count" class="text-2xl font-extrabold text-slate-900 mt-1">0 Pesanan</p>
+          <p id="kpi-done-count" class="text-xs text-slate-500 mt-1">0 Selesai &bull; 0 Proses</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+        <!-- Form Restock & Pengaturan Harga -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Restock Galon Isi &amp; Harga Jual</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Perbarui jumlah galon yang baru selesai diisi ulang</p>
+          </div>
+
+          <form id="restock-form" class="space-y-3">
+            <label class="block text-xs font-semibold text-slate-700">Tambah Stok Galon Siap Jual</label>
+            <div class="flex gap-2">
+              <input type="number" id="restock-qty" min="1" value="20" required
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shrink-0 transition cursor-pointer">
+                + Tambah Stok
+              </button>
+            </div>
+          </form>
+
+          <hr class="border-slate-100">
+
+          <form id="price-form" class="space-y-3">
+            <label class="block text-xs font-semibold text-slate-700">Ubah Harga Jual per Galon (Rp)</label>
+            <div class="flex gap-2">
+              <input type="number" id="setting-price" min="1000" step="500" value="5000" required
+                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition cursor-pointer">
+                Simpan Harga
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Cetak & Reset Laporan -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Cetak Laporan &amp; Pemeliharaan Data</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Semua data pesanan dan pelanggan tersimpan aman secara online di database Supabase.</p>
+
+            <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
+              <p><strong>Aturan Layanan Depot Zalfa:</strong></p>
+              <p>&bull; Jarak <strong>&le; 3.0 km</strong>: Otomatis dijadwalkan untuk <em>Diantar Penjual</em>.</p>
+              <p>&bull; Jarak <strong>&gt; 3.0 km</strong>: Otomatis ditandai sebagai <em>Ambil Sendiri di Depot</em>.</p>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              Cetak Rekap Laporan
+            </button>
+
+            <button type="button" onclick="confirmResetOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
+              Kosongkan Riwayat Pesanan
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print">
+    &copy; 2026 Isi Ulang Air Minum Zalfa &bull; Terhubung dengan Supabase Cloud Database
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT & INTEGRASI SUPABASE                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    // KONFIGURASI SUPABASE SUDAH TERPASANG
+    const SUPABASE_URL = 'https://rlyrpnziciobbvivnqcd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_wDIDiZTshSVky8QszxuHeg_H3Dkj6U9';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Kredensial Login Kasir / Pengelola
+    const AUTH_USER = 'admin';
+    const AUTH_PASS = 'zalfa123';
+
+    // State Aplikasi
+    let state = {
+      orders: [],
+      customers: [],
+      settings: { stok_galon: 25, harga_galon: 5000, not_ready_count: 0 }
+    };
+
+    const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    const formatDateTime = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    };
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'warning' ? 'bg-amber-600' : 'bg-slate-900';
+      el.className = `${bg} text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg pointer-events-auto transition-all`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const u = document.getElementById('login-user').value.trim();
+      const p = document.getElementById('login-pin').value.trim();
+      const errEl = document.getElementById('login-error');
+
+      if (u === AUTH_USER && p === AUTH_PASS) {
+        errEl.classList.add('hidden');
+        sessionStorage.setItem('zalfa_logged_in', '1');
+        document.getElementById('auth-modal').classList.add('hidden');
+        await loadAllDataFromSupabase();
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    function lockSystem() {
+      sessionStorage.removeItem('zalfa_logged_in');
+      document.getElementById('login-user').value = '';
+      document.getElementById('login-pin').value = '';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white', 'shadow-xs', 'font-semibold');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100', 'font-medium');
+      });
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow-xs', 'font-semibold');
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'font-medium');
+    }
+
+    async function loadAllDataFromSupabase() {
+      try {
+        const [ordersRes, custRes, setRes] = await Promise.all([
+          db.from('zalfa_orders').select('*').order('id', { ascending: false }),
+          db.from('zalfa_customers').select('*').order('nama', { ascending: true }),
+          db.from('zalfa_settings').select('*').eq('id', 1).single()
+        ]);
+
+        if (ordersRes.error) throw ordersRes.error;
+        state.orders = ordersRes.data || [];
+        state.customers = custRes.data || [];
+        if (setRes.data) state.settings = setRes.data;
+
+        refreshUI();
+      } catch (err) {
+        console.error(err);
+        const badge = document.getElementById('db-status-badge');
+        badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold text-[10px]';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Cek Key/SQL';
+        showToast('Gagal terhubung ke Supabase: ' + err.message, 'error');
+      }
+    }
+
+    function refreshUI() {
+      const stok = state.settings.stok_galon;
+      const harga = state.settings.harga_galon;
+
+      document.getElementById('header-stock-val').textContent = `${stok} Galon`;
+      document.getElementById('form-available-stock').textContent = stok;
+      document.getElementById('header-price-val').textContent = formatRp(harga);
+      document.getElementById('setting-price').value = harga;
+      document.getElementById('kpi-not-ready-count').textContent = `${state.settings.not_ready_count} kali`;
+
+      const alertBanner = document.getElementById('low-stock-alert');
+      if (stok < 10) alertBanner.classList.remove('hidden');
+      else alertBanner.classList.add('hidden');
+
+      const regBox = document.getElementById('regular-customer-box');
+      const regSelect = document.getElementById('select-regular-customer');
+      if (state.customers.length > 0) {
+        regBox.classList.remove('hidden');
+        regSelect.innerHTML = '<option value="">-- Pilih Nama Pelanggan Langganan --</option>' +
+          state.customers.map(c => `<option value="${c.id}">${c.nama} (${c.jarak} km - Titipan: ${c.saldo_titipan})</option>`).join('');
+      } else {
+        regBox.classList.add('hidden');
+      }
+
+      updateOrderPreview();
+      renderRecentOrders();
+      renderOrdersTable();
+      renderCustomersTable();
+      renderReportKPI();
+    }
+
+    function adjustQty(delta) {
+      const input = document.getElementById('jumlah');
+      const val = Math.max(1, (parseInt(input.value) || 1) + delta);
+      input.value = val;
+      document.getElementById('galon-kosong-input').value = val;
+      updateOrderPreview();
+    }
+
+    function fillFromRegularCustomer() {
+      const id = document.getElementById('select-regular-customer').value;
+      const cust = state.customers.find(c => String(c.id) === String(id));
+      if (!cust) return;
+      document.getElementById('nama').value = cust.nama;
+      document.getElementById('alamat').value = cust.alamat;
+      document.getElementById('jarak').value = cust.jarak;
+      updateOrderPreview();
+    }
+
+    function updateOrderPreview() {
+      const qty = parseInt(document.getElementById('jumlah').value) || 1;
+      const jarak = parseFloat(document.getElementById('jarak').value) || 0;
+      const total = qty * state.settings.harga_galon;
+
+      document.getElementById('preview-total-price').textContent = formatRp(total);
+
+      const card = document.getElementById('distance-rule-card');
+      const badge = document.getElementById('rule-badge');
+      const title = document.getElementById('rule-title');
+      const desc = document.getElementById('rule-desc');
+      const iconBox = document.getElementById('rule-icon-box');
+
+      if (jarak <= 3) {
+        card.className = 'p-4 rounded-2xl bg-sky-50 border border-sky-200 transition-all';
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-200/70 text-sky-900 mb-1';
+        badge.textContent = `Jarak ${jarak} km (≤ 3 km)`;
+        title.textContent = 'Diantar oleh Penjual ke Pelanggan';
+        desc.textContent = 'Lokasi berada dalam radius layanan antar Isi Ulang Air Minum Zalfa.';
+        iconBox.className = 'p-2.5 rounded-xl bg-sky-600 text-white shrink-0 mt-0.5';
+      } else {
+        card.className = 'p-4 rounded-2xl bg-amber-50 border border-amber-200 transition-all';
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 mb-1';
+        badge.textContent = `Jarak ${jarak} km (> 3 km)`;
+        title.textContent = 'Pelanggan Ambil Sendiri di Depot';
+        desc.textContent = 'Jarak melebihi 3 km, galon disiapkan untuk diambil langsung oleh pelanggan.';
+        iconBox.className = 'p-2.5 rounded-xl bg-amber-600 text-white shrink-0 mt-0.5';
+      }
+    }
+
+    document.getElementById('order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-order');
+      btn.disabled = true;
+
+      const channel = document.querySelector('input[name="channel"]:checked').value;
+      const nama = document.getElementById('nama').value.trim();
+      const waktu = document.getElementById('waktu').value;
+      const alamat = document.getElementById('alamat').value.trim();
+      const jumlah = parseInt(document.getElementById('jumlah').value) || 1;
+      const jarak = parseFloat(document.getElementById('jarak').value) || 0;
+      const payment_status = document.getElementById('payment-status').value;
+      const galon_kosong = parseInt(document.getElementById('galon-kosong-input').value) || 0;
+      const saveRegular = document.getElementById('save-as-regular').checked;
+
+      const layanan = jarak <= 3 ? 'Diantar Penjual' : 'Ambil Sendiri';
+      const total_bayar = jumlah * state.settings.harga_galon;
+
+      const { error } = await db.from('zalfa_orders').insert([{
+        channel, nama, waktu, alamat, jumlah, jarak, layanan,
+        total_bayar, payment_status, order_status: 'Menunggu', galon_kosong
+      }]);
+
+      if (error) {
+        showToast('Gagal menyimpan pesanan: ' + error.message, 'error');
+        btn.disabled = false;
+        return;
+      }
+
+      const newStock = Math.max(0, state.settings.stok_galon - jumlah);
+      await db.from('zalfa_settings').update({ stok_galon: newStock }).eq('id', 1);
+
+      if (saveRegular) {
+        const existing = state.customers.find(c => c.nama.toLowerCase() === nama.toLowerCase());
+        if (existing) {
+          await db.from('zalfa_customers').update({
+            saldo_titipan: existing.saldo_titipan + galon_kosong
+          }).eq('id', existing.id);
+        } else {
+          await db.from('zalfa_customers').insert([{
+            nama, hp: '-', alamat, jarak, saldo_titipan: galon_kosong
+          }]);
+        }
+      }
+
+      document.getElementById('order-form').reset();
+      setDefaultDateTime();
+      document.getElementById('jumlah').value = 1;
+      document.getElementById('jarak').value = 1.5;
+      document.getElementById('galon-kosong-input').value = 1;
+      btn.disabled = false;
+
+      showToast('Pesanan berhasil disimpan ke database!');
+      await loadAllDataFromSupabase();
+    });
+
+    function renderRecentOrders() {
+      const container = document.getElementById('recent-orders-list');
+      const recent = state.orders.slice(0, 6);
+      if (recent.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada pesanan tercatat.</p>';
+        return;
+      }
+      container.innerHTML = recent.map(o => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-900">${o.nama}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${o.layanan === 'Diantar Penjual' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">
+                ${o.layanan} (${o.jarak} km)
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${o.jumlah} Galon &bull; ${formatRp(o.total_bayar)} &bull; ${formatDateTime(o.waktu)}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${o.order_status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+            ${o.order_status}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById('orders-table-body');
+      const search = document.getElementById('search-order').value.toLowerCase();
+      const filter = document.getElementById('filter-status').value;
+
+      const pendingCount = state.orders.filter(o => o.order_status !== 'Selesai').length;
+      document.getElementById('badge-pending').textContent = pendingCount;
+
+      const filtered = state.orders.filter(o => {
+        const matchSearch = o.nama.toLowerCase().includes(search) || o.alamat.toLowerCase().includes(search);
+        if (!matchSearch) return false;
+        if (filter === 'PENDING') return o.order_status !== 'Selesai';
+        if (filter === 'UNPAID') return o.payment_status !== 'Lunas';
+        if (filter === 'DELIVERY') return o.layanan === 'Diantar Penjual';
+        if (filter === 'PICKUP') return o.layanan === 'Ambil Sendiri';
+        if (filter === 'DONE') return o.order_status === 'Selesai';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">Tidak ada data pesanan yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-3.5 text-xs text-slate-600 whitespace-nowrap">
+            <div class="font-semibold text-slate-800">${formatDateTime(o.waktu)}</div>
+            <div class="text-[11px] text-slate-400">${o.channel}</div>
+          </td>
+          <td class="py-3.5 px-3.5">
+            <div class="text-xs font-bold text-slate-900">${o.nama}</div>
+            <div class="text-[11px] text-slate-500 max-w-xs truncate">${o.alamat}</div>
+          </td>
+          <td class="py-3.5 px-3.5 text-center font-bold text-xs text-slate-800">${o.jumlah}</td>
+          <td class="py-3.5 px-3.5 text-xs">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${o.layanan === 'Diantar Penjual' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+              ${o.layanan} (${o.jarak} km)
+            </span>
+          </td>
+          <td class="py-3.5 px-3.5 text-xs">
+            <div class="font-bold text-slate-800">${formatRp(o.total_bayar)}</div>
+            <span class="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${o.payment_status === 'Lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${o.payment_status}
+            </span>
+          </td>
+          <td class="py-3.5 px-3.5 text-xs">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${o.order_status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${o.order_status === 'Selesai' ? (o.layanan === 'Diantar Penjual' ? 'Sudah Diantar' : 'Sudah Diambil') : 'Proses'}
+            </span>
+          </td>
+          <td class="py-3.5 px-3.5 text-right whitespace-nowrap space-x-1.5">
+            ${o.payment_status !== 'Lunas' ? `
+              <button type="button" onclick="markOrderPaid(${o.id})" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold cursor-pointer">
+                Lunasi
+              </button>` : ''}
+            ${o.order_status !== 'Selesai' ? `
+              <button type="button" onclick="markOrderDone(${o.id})" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold cursor-pointer">
+                Selesaikan
+              </button>` : ''}
+            <button type="button" onclick="deleteOrder(${o.id})" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 text-[11px] cursor-pointer" title="Hapus">
+              &times;
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function markOrderPaid(id) {
+      await db.from('zalfa_orders').update({ payment_status: 'Lunas' }).eq('id', id);
+      showToast('Status pembayaran diperbarui menjadi Lunas.');
+      await loadAllDataFromSupabase();
+    }
+
+    async function markOrderDone(id) {
+      await db.from('zalfa_orders').update({
+        order_status: 'Selesai',
+        completed_at: new Date().toISOString()
+      }).eq('id', id);
+      showToast('Pesanan ditandai Selesai!');
+      await loadAllDataFromSupabase();
+    }
+
+    async function deleteOrder(id) {
+      await db.from('zalfa_orders').delete().eq('id', id);
+      showToast('Data pesanan dihapus.', 'warning');
+      await loadAllDataFromSupabase();
+    }
+
+    document.getElementById('customer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nama = document.getElementById('cust-nama').value.trim();
+      const hp = document.getElementById('cust-hp').value.trim() || '-';
+      const alamat = document.getElementById('cust-alamat').value.trim();
+      const jarak = parseFloat(document.getElementById('cust-jarak').value) || 0;
+      const saldo_titipan = parseInt(document.getElementById('cust-titipan').value) || 0;
+
+      const { data, error } = await db.from('zalfa_customers').insert([{
+        nama, hp, alamat, jarak, saldo_titipan
+      }]).select().single();
+
+      if (error) {
+        showToast('Gagal menyimpan pelanggan: ' + error.message, 'error');
+        return;
+      }
+
+      if (saldo_titipan > 0 && data) {
+        await db.from('zalfa_titipan_logs').insert([{
+          customer_id: data.id, tipe: 'MASUK', qty: saldo_titipan, note: 'Saldo titipan awal'
+        }]);
+      }
+
+      document.getElementById('customer-form').reset();
+      showToast('Pelanggan tetap berhasil ditambahkan!');
+      await loadAllDataFromSupabase();
+    });
+
+    function renderCustomersTable() {
+      const tbody = document.getElementById('customers-table-body');
+      const totalTitipan = state.customers.reduce((acc, c) => acc + (c.saldo_titipan || 0), 0);
+      document.getElementById('total-titipan-badge').textContent = `${totalTitipan} Galon`;
+
+      if (state.customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-xs text-slate-400">Belum ada data pelanggan tetap.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.customers.map(c => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-3.5">
+            <div class="text-xs font-bold text-slate-900">${c.nama}</div>
+            <div class="text-[11px] text-slate-500">${c.hp}</div>
+          </td>
+          <td class="py-3.5 px-3.5">
+            <div class="text-xs text-slate-700">${c.alamat}</div>
+            <span class="text-[10px] font-semibold text-sky-700">${c.jarak} km (${c.jarak <= 3 ? 'Layanan Antar' : 'Ambil Sendiri'})</span>
+          </td>
+          <td class="py-3.5 px-3.5 text-center">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              ${c.saldo_titipan} Galon
+            </span>
+          </td>
+          <td class="py-3.5 px-3.5 text-right">
+            <button type="button" onclick="openTitipanModal(${c.id})" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold cursor-pointer">
+              Mutasi Titipan
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function openTitipanModal(custId) {
+      const cust = state.customers.find(c => c.id === custId);
+      if (!cust) return;
+
+      document.getElementById('modal-cust-id').value = cust.id;
+      document.getElementById('modal-cust-name').textContent = cust.nama;
+      document.getElementById('modal-cust-addr').textContent = cust.alamat;
+      document.getElementById('modal-cust-saldo').textContent = `${cust.saldo_titipan} Galon`;
+
+      const { data: logs } = await db.from('zalfa_titipan_logs')
+        .select('*').eq('customer_id', custId).order('id', { ascending: false });
+
+      const histEl = document.getElementById('modal-cust-history');
+      if (!logs || logs.length === 0) {
+        histEl.innerHTML = '<p class="text-slate-400 text-center py-4">Belum ada riwayat mutasi galon.</p>';
+      } else {
+        histEl.innerHTML = logs.map(l => `
+          <div class="p-2.5 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-between">
+            <div>
+              <span class="font-bold ${l.tipe === 'MASUK' ? 'text-emerald-700' : 'text-rose-700'}">
+                ${l.tipe === 'MASUK' ? '+' : '-'}${l.qty} Galon
+              </span>
+              <span class="text-slate-600 ml-1.5">${l.note || '-'}</span>
+            </div>
+            <span class="text-[10px] text-slate-400">${formatDateTime(l.created_at)}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('titipan-modal').classList.remove('hidden');
+    }
+
+    function closeTitipanModal() {
+      document.getElementById('titipan-modal').classList.add('hidden');
+    }
+
+    document.getElementById('titipan-adjust-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const custId = parseInt(document.getElementById('modal-cust-id').value);
+      const tipe = document.getElementById('titipan-type').value;
+      const qty = parseInt(document.getElementById('titipan-qty').value) || 1;
+      const note = document.getElementById('titipan-note').value.trim() || (tipe === 'MASUK' ? 'Titip galon kosong' : 'Tukar galon isi');
+
+      const cust = state.customers.find(c => c.id === custId);
+      if (!cust) return;
+
+      const newSaldo = tipe === 'MASUK' ? cust.saldo_titipan + qty : Math.max(0, cust.saldo_titipan - qty);
+
+      await db.from('zalfa_customers').update({ saldo_titipan: newSaldo }).eq('id', custId);
+      await db.from('zalfa_titipan_logs').insert([{ customer_id: custId, tipe, qty, note }]);
+
+      document.getElementById('titipan-note').value = '';
+      showToast('Mutasi galon kosong berhasil dicatat!');
+      await loadAllDataFromSupabase();
+      openTitipanModal(custId);
+    });
+
+    function renderReportKPI() {
+      const paidOrders = state.orders.filter(o => o.payment_status === 'Lunas');
+      const unpaidOrders = state.orders.filter(o => o.payment_status !== 'Lunas');
+
+      const revenue = paidOrders.reduce((sum, o) => sum + (o.total_bayar || 0), 0);
+      const unpaidTotal = unpaidOrders.reduce((sum, o) => sum + (o.total_bayar || 0), 0);
+      const totalSold = state.orders.reduce((sum, o) => sum + (o.jumlah || 0), 0);
+      const deliveryCount = state.orders.filter(o => o.layanan === 'Diantar Penjual').reduce((s, o) => s + o.jumlah, 0);
+      const pickupCount = state.orders.filter(o => o.layanan === 'Ambil Sendiri').reduce((s, o) => s + o.jumlah, 0);
+      const doneTx = state.orders.filter(o => o.order_status === 'Selesai').length;
+
+      document.getElementById('kpi-revenue').textContent = formatRp(revenue);
+      document.getElementById('kpi-unpaid').textContent = `Piutang Belum Bayar: ${formatRp(unpaidTotal)}`;
+      document.getElementById('kpi-sold').textContent = `${totalSold} Galon`;
+      document.getElementById('kpi-delivery-split').textContent = `${deliveryCount} Diantar • ${pickupCount} Ambil Sendiri`;
+      document.getElementById('kpi-stock').textContent = `${state.settings.stok_galon} Galon`;
+      document.getElementById('kpi-tx-count').textContent = `${state.orders.length} Pesanan`;
+      document.getElementById('kpi-done-count').textContent = `${doneTx} Selesai • ${state.orders.length - doneTx} Proses`;
+    }
+
+    document.getElementById('restock-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const addQty = parseInt(document.getElementById('restock-qty').value) || 0;
+      const newStock = state.settings.stok_galon + addQty;
+      await db.from('zalfa_settings').update({ stok_galon: newStock }).eq('id', 1);
+      showToast(`Stok galon bertambah +${addQty} galon!`);
+      await loadAllDataFromSupabase();
+    });
+
+    document.getElementById('price-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newPrice = parseInt(document.getElementById('setting-price').value) || 5000;
+      await db.from('zalfa_settings').update({ harga_galon: newPrice }).eq('id', 1);
+      showToast(`Harga jual diperbarui menjadi ${formatRp(newPrice)}!`);
+      await loadAllDataFromSupabase();
+    });
+
+    async function recordNotReadyIncident() {
+      const nextCount = (state.settings.not_ready_count || 0) + 1;
+      await db.from('zalfa_settings').update({ not_ready_count: nextCount }).eq('id', 1);
+      showToast('Kejadian galon belum siap dicatat.', 'warning');
+      await loadAllDataFromSupabase();
+    }
+
+    async function loadSampleData() {
+      const now = new Date().toISOString().slice(0, 16);
+      await db.from('zalfa_orders').insert([
+        { channel: 'Pesan Online / WA', nama: 'Ibu Siti Aminah', waktu: now, alamat: 'Jl. Z.A. Pagar Alam No. 14', jumlah: 2, jarak: 1.2, layanan: 'Diantar Penjual', total_bayar: 10000, payment_status: 'Lunas', order_status: 'Selesai', galon_kosong: 2 },
+        { channel: 'Datang Langsung', nama: 'Pak Budi Santoso', waktu: now, alamat: 'Jl. Pramuka Gg. Flamboyan', jumlah: 3, jarak: 4.5, layanan: 'Ambil Sendiri', total_bayar: 15000, payment_status: 'Belum Bayar', order_status: 'Menunggu', galon_kosong: 3 }
+      ]);
+      showToast('2 data simulasi berhasil dimasukkan ke Supabase!');
+      await loadAllDataFromSupabase();
+    }
+
+    function confirmResetOrders() {
+      document.getElementById('confirm-title').textContent = 'Kosongkan Riwayat Pesanan?';
+      document.getElementById('confirm-desc').textContent = 'Semua data transaksi di tabel zalfa_orders Supabase akan dihapus permanen.';
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-yes-btn').onclick = async () => {
+        await db.from('zalfa_orders').delete().neq('id', 0);
+        closeConfirmModal();
+        showToast('Seluruh riwayat pesanan telah dikosongkan.', 'warning');
+        await loadAllDataFromSupabase();
+      };
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('waktu').value = now.toISOString().slice(0, 16);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      setDefaultDateTime();
+      if (sessionStorage.getItem('zalfa_logged_in') === '1') {
+        document.getElementById('auth-modal').classList.add('hidden');
+        await loadAllDataFromSupabase();
+      }
+    });
+  </script>
+</body>
+</html>
