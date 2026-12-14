@@ -24,7 +24,6 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: auto;
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #ffffff;
       color: #0f172a;
@@ -62,7 +61,7 @@
         </div>
       </button>
 
-      <!-- Menu Navigasi Portal (Tanpa Hash URL agar tidak memunculkan ruang kosong) -->
+      <!-- Menu Navigasi Portal -->
       <nav id="portal-nav-links" class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
         <button type="button" onclick="navigateToSection('beranda')" class="hover:text-sky-600 transition cursor-pointer">Beranda</button>
         <button type="button" onclick="navigateToSection('keunggulan')" class="hover:text-sky-600 transition cursor-pointer">Layanan &amp; Tarif</button>
@@ -72,9 +71,9 @@
 
       <!-- Tombol Status & Login Admin -->
       <div class="flex items-center gap-2.5">
-        <span id="db-live-pill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Stok: <span id="nav-stock-count">...</span> Galon
+        <span id="nav-store-status-pill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+          <span id="nav-store-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="nav-store-text">Buka</span> &bull; Stok: <span id="nav-stock-count">...</span>
         </span>
 
         <button type="button" id="btn-open-admin" onclick="openAdminGate()"
@@ -95,6 +94,11 @@
   <!-- VIEW 1: PORTAL PELANGGAN (TAMPILAN WEB MODERN UMUM)                   -->
   <!-- ===================================================================== -->
   <div id="portal-view">
+
+    <!-- Banner Pemberitahuan Tutup (Muncul Otomatis Jika Depot Ditutup Admin) -->
+    <div id="closed-banner" class="hidden bg-rose-600 text-white py-3 px-4 text-center text-xs sm:text-sm font-bold shadow-xs">
+      Mohon maaf, Depot Air Minum Zalfa sedang <strong>TUTUP SEMENTARA</strong>. Pemesanan online akan dibuka kembali saat operasional aktif.
+    </div>
 
     <!-- Hero Section -->
     <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-sky-50 via-white to-slate-50 pt-10 pb-16 sm:pt-16 sm:pb-20 border-b border-slate-200/70">
@@ -143,8 +147,9 @@
             <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-xl shadow-slate-200/60 space-y-5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 px-3 py-1 rounded-lg">Info Operasional Depot</span>
-                <span class="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Buka Hari Ini
+                <span id="hero-status-badge" class="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
+                  <span id="hero-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span id="hero-status-text">Buka Hari Ini</span>
                 </span>
               </div>
 
@@ -220,7 +225,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
         <!-- Form Pesan Mandiri Pelanggan -->
-        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm relative overflow-hidden">
           <div class="mb-6 pb-4 border-b border-slate-100 flex items-center justify-between">
             <div>
               <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">Formulir Pemesanan</span>
@@ -231,20 +236,29 @@
             </span>
           </div>
 
+          <!-- Pemberitahuan saat Depot Tutup -->
+          <div id="pub-closed-notice" class="hidden mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 font-bold text-sm">!</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-rose-900">Depot Sedang Tutup Sementara</h3>
+              <p class="text-xs text-rose-700 mt-0.5">Pemesanan baru dinonaktifkan sementara oleh pengelola depot. Silakan coba beberapa saat lagi atau cek status pesanan Anda di samping.</p>
+            </div>
+          </div>
+
           <form id="public-order-form" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap Pemesan <span class="text-rose-500">*</span></label>
                 <input type="text" id="pub-nama" required placeholder="Contoh: Ibu Rina / Bapak Andi"
-                       class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                       class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-100 disabled:text-slate-400">
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Jumlah Galon <span class="text-rose-500">*</span></label>
                 <div class="flex items-center">
-                  <button type="button" onclick="adjustPubQty(-1)" class="px-4 py-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">-</button>
+                  <button type="button" id="btn-pub-minus" onclick="adjustPubQty(-1)" class="px-4 py-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer disabled:opacity-50">-</button>
                   <input type="number" id="pub-jumlah" min="1" max="50" value="1" required oninput="updatePublicPreview()"
-                         class="w-full py-3 text-center border border-slate-300 text-sm font-extrabold focus:ring-2 focus:ring-sky-500 outline-none">
-                  <button type="button" onclick="adjustPubQty(1)" class="px-4 py-3 rounded-r-xl border border-l-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">+</button>
+                         class="w-full py-3 text-center border border-slate-300 text-sm font-extrabold focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-100 disabled:text-slate-400">
+                  <button type="button" id="btn-pub-plus" onclick="adjustPubQty(1)" class="px-4 py-3 rounded-r-xl border border-l-0 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer disabled:opacity-50">+</button>
                 </div>
               </div>
             </div>
@@ -252,7 +266,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">Alamat Pengantaran / Domisili <span class="text-rose-500">*</span></label>
               <textarea id="pub-alamat" rows="2" required placeholder="Masukkan jalan, nomor rumah, atau patokan lokasi Anda"
-                        class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-100 disabled:text-slate-400"></textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -260,13 +274,13 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Perkiraan Jarak dari Depot (km) <span class="text-rose-500">*</span></label>
                 <div class="relative">
                   <input type="number" id="pub-jarak" step="0.1" min="0" value="1.5" required oninput="updatePublicPreview()"
-                         class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none">
+                         class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 text-sm font-bold focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-100 disabled:text-slate-400">
                   <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">km</span>
                 </div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Metode Pembayaran</label>
-                <select id="pub-payment" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                <select id="pub-payment" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-sky-500 outline-none disabled:bg-slate-100 disabled:text-slate-400">
                   <option value="Belum Bayar">Bayar di Tempat (COD / Tunai)</option>
                   <option value="Lunas">Transfer / QRIS (Konfirmasi Kasir)</option>
                 </select>
@@ -290,7 +304,7 @@
             </div>
 
             <button type="submit" id="btn-pub-submit"
-                    class="w-full py-3.5 px-6 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md shadow-sky-600/20 transition cursor-pointer">
+                    class="w-full py-3.5 px-6 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-sky-600/20 transition cursor-pointer">
               Kirim Pesanan Sekarang
             </button>
           </form>
@@ -383,13 +397,22 @@
           </button>
           <button type="button" onclick="switchTab('tab-laporan')" id="btn-tab-laporan"
             class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100 cursor-pointer">
-            Rekap Laporan &amp; Restock
+            Rekap Laporan &amp; Pengaturan
           </button>
         </div>
 
-        <button type="button" onclick="lockSystem()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer">
-          Keluar Sesi Admin
-        </button>
+        <div class="flex items-center gap-2">
+          <!-- Quick Toggle Buka / Tutup Depot -->
+          <button type="button" id="btn-quick-toggle-store" onclick="toggleStoreStatus()"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+            <span id="admin-store-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="admin-store-label">Status: BUKA (Klik untuk Tutup)</span>
+          </button>
+
+          <button type="button" onclick="lockSystem()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer">
+            Keluar Sesi
+          </button>
+        </div>
       </div>
 
       <!-- Low Stock Alert Banner -->
@@ -651,7 +674,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: REKAP HARIAN & RESTOCK -->
+      <!-- TAB 4: REKAP HARIAN, RESTOCK & STATUS OPERASIONAL -->
       <section id="tab-laporan" class="tab-content hidden space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -705,18 +728,31 @@
             </form>
           </div>
 
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <!-- Kontrol Buka / Tutup Depot -->
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Status Operasional Toko</span>
+                <h4 id="card-store-status-title" class="text-base font-extrabold text-emerald-700 mt-0.5">Depot Sedang BUKA</h4>
+                <p id="card-store-status-desc" class="text-xs text-slate-600 mt-0.5">Pelanggan dapat membuat pesanan baru melalui halaman depan.</p>
+              </div>
+              <button type="button" id="btn-card-toggle-store" onclick="toggleStoreStatus()"
+                      class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 shadow-xs transition cursor-pointer">
+                Tutup Depot Sekarang
+              </button>
+            </div>
+
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Cetak Rekap &amp; Pemeliharaan Database</h3>
               <p class="text-xs text-slate-500 mt-1">Seluruh transaksi tersimpan secara real-time di database PostgreSQL (Supabase).</p>
-            </div>
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
-              <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-                Cetak Laporan PDF / Printer
-              </button>
-              <button type="button" onclick="confirmResetOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
-                Kosongkan Riwayat Pesanan
-              </button>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                  Cetak Laporan PDF / Printer
+                </button>
+                <button type="button" onclick="confirmResetOrders()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                  Kosongkan Riwayat Pesanan
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -772,7 +808,7 @@
     </div>
   </div>
 
-  <!-- Footer Pas di Batas Bawah Halaman -->
+  <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs text-slate-500 no-print">
     &copy; 2026 <strong>Isi Ulang Air Minum Zalfa (Zalfa Water)</strong> &bull; Sistem Informasi Manajemen &amp; Pemesanan Online
   </footer>
@@ -791,7 +827,7 @@
     let state = {
       orders: [],
       customers: [],
-      settings: { stok_galon: 25, harga_galon: 5000, not_ready_count: 0 }
+      settings: { stok_galon: 25, harga_galon: 5000, not_ready_count: 0, is_open: true }
     };
 
     const formatRp = (num) => 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -801,7 +837,6 @@
       return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     };
 
-    // Fungsi navigasi halus tanpa menambah #hash di URL (mencegah ruang kosong di bawah footer)
     function navigateToSection(sectionId) {
       showPortalView();
       if (window.location.hash) {
@@ -915,7 +950,14 @@
         if (ordersRes.error) throw ordersRes.error;
         state.orders = ordersRes.data || [];
         state.customers = custRes.data || [];
-        if (setRes.data) state.settings = setRes.data;
+        if (setRes.data) {
+          state.settings = {
+            ...setRes.data,
+            is_open: setRes.data.is_open !== undefined && setRes.data.is_open !== null
+              ? setRes.data.is_open
+              : (localStorage.getItem('zalfa_is_open') !== 'false')
+          };
+        }
 
         refreshUI();
       } catch (err) {
@@ -924,9 +966,115 @@
       }
     }
 
+    // Toggle Status Buka / Tutup Depot (Tersimpan ke Supabase & LocalStorage)
+    async function toggleStoreStatus() {
+      const nextStatus = !state.settings.is_open;
+      state.settings.is_open = nextStatus;
+      localStorage.setItem('zalfa_is_open', String(nextStatus));
+
+      // Simpan ke kolom is_open di zalfa_settings jika tersedia
+      const { error } = await db.from('zalfa_settings').update({ is_open: nextStatus }).eq('id', 1);
+      if (error) {
+        console.warn('Info kolom is_open:', error.message);
+      }
+
+      refreshUI();
+      showToast(
+        nextStatus ? 'Depot sekarang BUKA — pemesanan online aktif!' : 'Depot sekarang TUTUP — pemesanan online dinonaktifkan.',
+        nextStatus ? 'success' : 'warning'
+      );
+    }
+
+    function applyStoreStatusUI() {
+      const isOpen = state.settings.is_open !== false;
+
+      // 1. Navbar Pill
+      const navPill = document.getElementById('nav-store-status-pill');
+      const navDot = document.getElementById('nav-store-dot');
+      const navText = document.getElementById('nav-store-text');
+      if (isOpen) {
+        navPill.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
+        navDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        navText.textContent = 'Buka';
+      } else {
+        navPill.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold';
+        navDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        navText.textContent = 'Tutup';
+      }
+
+      // 2. Hero Card Status Badge ("Buka Hari Ini" / "Tutup Sementara")
+      const heroBadge = document.getElementById('hero-status-badge');
+      const heroDot = document.getElementById('hero-status-dot');
+      const heroText = document.getElementById('hero-status-text');
+      if (isOpen) {
+        heroBadge.className = 'text-xs font-bold text-emerald-600 flex items-center gap-1.5';
+        heroDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        heroText.textContent = 'Buka Hari Ini';
+      } else {
+        heroBadge.className = 'text-xs font-bold text-rose-600 flex items-center gap-1.5';
+        heroDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        heroText.textContent = 'Tutup Sementara';
+      }
+
+      // 3. Banner & Form Pemesanan Pelanggan
+      const closedBanner = document.getElementById('closed-banner');
+      const pubClosedNotice = document.getElementById('pub-closed-notice');
+      const formInputs = ['pub-nama', 'pub-jumlah', 'pub-alamat', 'pub-jarak', 'pub-payment', 'btn-pub-minus', 'btn-pub-plus', 'btn-pub-submit'];
+
+      if (isOpen) {
+        closedBanner.classList.add('hidden');
+        pubClosedNotice.classList.add('hidden');
+        formInputs.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = false;
+        });
+        document.getElementById('btn-pub-submit').textContent = 'Kirim Pesanan Sekarang';
+      } else {
+        closedBanner.classList.remove('hidden');
+        pubClosedNotice.classList.remove('hidden');
+        formInputs.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = true;
+        });
+        document.getElementById('btn-pub-submit').textContent = 'Pemesanan Ditutup Sementara';
+      }
+
+      // 4. Tombol & Kartu di Dashboard Admin
+      const quickBtn = document.getElementById('btn-quick-toggle-store');
+      const adminDot = document.getElementById('admin-store-dot');
+      const adminLabel = document.getElementById('admin-store-label');
+      const cardTitle = document.getElementById('card-store-status-title');
+      const cardDesc = document.getElementById('card-store-status-desc');
+      const cardBtn = document.getElementById('btn-card-toggle-store');
+
+      if (isOpen) {
+        quickBtn.className = 'px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-2 cursor-pointer';
+        adminDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        adminLabel.textContent = 'Status: BUKA (Klik untuk Tutup)';
+
+        cardTitle.className = 'text-base font-extrabold text-emerald-700 mt-0.5';
+        cardTitle.textContent = 'Depot Sedang BUKA';
+        cardDesc.textContent = 'Pelanggan dapat membuat pesanan baru melalui halaman depan.';
+        cardBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 shadow-xs transition cursor-pointer';
+        cardBtn.textContent = 'Tutup Depot Sekarang';
+      } else {
+        quickBtn.className = 'px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-bold transition flex items-center gap-2 cursor-pointer';
+        adminDot.className = 'w-2 h-2 rounded-full bg-rose-600';
+        adminLabel.textContent = 'Status: TUTUP (Klik untuk Buka)';
+
+        cardTitle.className = 'text-base font-extrabold text-rose-600 mt-0.5';
+        cardTitle.textContent = 'Depot Sedang TUTUP';
+        cardDesc.textContent = 'Formulir pemesanan pelanggan dikunci sementara.';
+        cardBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 shadow-xs transition cursor-pointer';
+        cardBtn.textContent = 'Buka Depot Sekarang';
+      }
+    }
+
     function refreshUI() {
       const stok = state.settings.stok_galon;
       const harga = state.settings.harga_galon;
+
+      applyStoreStatusUI();
 
       document.getElementById('nav-stock-count').textContent = stok;
       document.getElementById('hero-price-display').textContent = formatRp(harga);
@@ -961,6 +1109,7 @@
     }
 
     function adjustPubQty(delta) {
+      if (state.settings.is_open === false) return;
       const input = document.getElementById('pub-jumlah');
       input.value = Math.max(1, (parseInt(input.value) || 1) + delta);
       updatePublicPreview();
@@ -991,6 +1140,11 @@
 
     document.getElementById('public-order-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (state.settings.is_open === false) {
+        showToast('Maaf, depot sedang tutup sementara.', 'error');
+        return;
+      }
+
       const btn = document.getElementById('btn-pub-submit');
       btn.disabled = true;
 
