@@ -21,10 +21,13 @@
     }
   </script>
   <style>
-    body {
+    html, body {
+      margin: 0;
+      padding: 0;
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+      overflow-x: hidden;
     }
     .glass-nav {
       background: rgba(255, 255, 255, 0.88);
@@ -36,7 +39,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-sky-600 selection:text-white">
+<body class="antialiased selection:bg-sky-600 selection:text-white">
 
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
@@ -90,10 +93,10 @@
   <!-- ===================================================================== -->
   <!-- VIEW 1: PORTAL PELANGGAN (TAMPILAN WEB MODERN UMUM)                   -->
   <!-- ===================================================================== -->
-  <div id="portal-view" class="flex-1">
+  <div id="portal-view">
 
     <!-- Hero Section -->
-    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-sky-50 via-white to-slate-50 pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-slate-200/70">
+    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-sky-50 via-white to-slate-50 pt-10 pb-16 sm:pt-16 sm:pb-20 border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-7 space-y-6">
@@ -175,7 +178,7 @@
       </div>
     </section>
 
-    <!-- Keunggulan Layanan (Non-Fungsional: Keamanan, Transparansi, Real-Time) -->
+    <!-- Keunggulan Layanan -->
     <section id="keunggulan" class="py-14 bg-white border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-10">
@@ -212,7 +215,7 @@
     </section>
 
     <!-- Section Pemesanan Online Pelanggan & Lacak Pesanan -->
-    <section id="pesan-galon" class="py-16 bg-slate-50">
+    <section id="pesan-galon" class="pt-12 pb-12 bg-slate-50">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
         <!-- Form Pesan Mandiri Pelanggan -->
@@ -293,7 +296,7 @@
         </div>
 
         <!-- Lacak Status Pesanan Secara Real-Time -->
-        <div id="lacak-pesanan" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div id="lacak-pesanan" class="scroll-mt-20 lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
           <div class="mb-5 pb-4 border-b border-slate-100">
             <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Live Tracking</span>
             <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Lacak Status Pesanan</h2>
@@ -358,7 +361,7 @@
   <!-- ===================================================================== -->
   <!-- VIEW 3: WORKSPACE ADMIN / KASIR (MANAJEMEN LENGKAP)                   -->
   <!-- ===================================================================== -->
-  <div id="admin-view" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+  <div id="admin-view" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- Admin Top Sub-Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-xs no-print">
@@ -761,12 +764,12 @@
       <p id="confirm-desc" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan?</p>
       <div class="mt-6 flex justify-end gap-3">
         <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 cursor-pointer">Batal</button>
-        <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 cursor-pointer">Ya, Hanjutkan</button>
+        <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 cursor-pointer">Ya, Lanjutkan</button>
       </div>
     </div>
   </div>
 
-  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
+  <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500 no-print">
     &copy; 2026 <strong>Isi Ulang Air Minum Zalfa (Zalfa Water)</strong> &bull; Sistem Informasi Manajemen &amp; Pemesanan Online
   </footer>
 
@@ -804,7 +807,6 @@
       setTimeout(() => { el.remove(); }, 3500);
     }
 
-    // Navigasi Portal Pelanggan vs Dashboard Admin
     function openAdminGate() {
       if (sessionStorage.getItem('zalfa_logged_in') === '1') {
         showAdminView();
@@ -876,7 +878,6 @@
       activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
     }
 
-    // Load Data Real-Time dari Supabase
     async function loadAllDataFromSupabase() {
       try {
         const [ordersRes, custRes, setRes] = await Promise.all([
@@ -901,7 +902,6 @@
       const stok = state.settings.stok_galon;
       const harga = state.settings.harga_galon;
 
-      // Update Portal Pelanggan
       document.getElementById('nav-stock-count').textContent = stok;
       document.getElementById('hero-price-display').textContent = formatRp(harga);
       document.getElementById('hero-stock-display').textContent = `${stok} Galon`;
@@ -909,7 +909,6 @@
       updatePublicPreview();
       renderPublicTracker();
 
-      // Update Admin Dashboard
       document.getElementById('form-available-stock').textContent = stok;
       document.getElementById('setting-price').value = harga;
       document.getElementById('kpi-not-ready-count').textContent = `${state.settings.not_ready_count} kali`;
@@ -935,7 +934,6 @@
       renderReportKPI();
     }
 
-    // Form Pemesanan Mandiri Pelanggan (Portal)
     function adjustPubQty(delta) {
       const input = document.getElementById('pub-jumlah');
       input.value = Math.max(1, (parseInt(input.value) || 1) + delta);
@@ -1040,7 +1038,6 @@
       `).join('');
     }
 
-    // Form Kasir Admin
     function adjustQty(delta) {
       const input = document.getElementById('jumlah');
       const val = Math.max(1, (parseInt(input.value) || 1) + delta);
