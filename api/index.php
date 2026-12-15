@@ -3,7 +3,7 @@ error_reporting(0);
 ini_set('display_errors', '0');
 
 // =========================================================================
-// KONFIGURASI DATABASE SUPABASE (SQL) & OTENTIKASI PHP
+// KONFIGURASI DATABASE & OTENTIKASI
 // =========================================================================
 $SUPABASE_URL = 'https://rlyrpnziciobbvivnqcd.supabase.co';
 $SUPABASE_KEY = 'sb_publishable_wDIDiZTshSVky8QszxuHeg_H3Dkj6U9';
@@ -60,7 +60,7 @@ $settings = (!empty($setRes['data'][0])) ? $setRes['data'][0] : [
 $isOpen = ($settings['is_open'] !== false);
 
 // =========================================================================
-// PROSES FORM SERVER-SIDE (PHP $_POST)
+// PROSES TRANSAKSI & FORM
 // =========================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $waktu   = date('Y-m-d\TH:i');
 
         supabaseQuery('POST', 'zalfa_orders', [[
-            'channel'        => 'Web Portal (PHP)',
+            'channel'        => 'Web Portal',
             'nama'           => $nama,
             'waktu'          => $waktu,
             'alamat'         => $alamat,
@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newStock = max(0, (int)$settings['stok_galon'] - $jumlah);
         supabaseQuery('PATCH', 'zalfa_settings?id=eq.1', ['stok_galon' => $newStock]);
 
-        header('Location: /?msg=Pesanan+berhasil+dicatat+ke+database+SQL#lacak-pesanan');
+        header('Location: /?msg=Pesanan+Anda+berhasil+dibuat#lacak-pesanan');
         exit;
     }
 
@@ -271,7 +271,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $now = date('Y-m-d\TH:i');
             supabaseQuery('POST', 'zalfa_orders', [
                 [
-                    'channel' => 'Web Portal (PHP)', 'nama' => 'Ibu Siti Aminah', 'waktu' => $now,
+                    'channel' => 'Web Portal', 'nama' => 'Ibu Siti Aminah', 'waktu' => $now,
                     'alamat' => 'Jl. Z.A. Pagar Alam No. 14', 'jumlah' => 2, 'jarak' => 1.2,
                     'layanan' => 'Diantar Penjual', 'total_bayar' => 10000,
                     'payment_status' => 'Lunas', 'order_status' => 'Selesai', 'galon_kosong' => 2
@@ -296,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // =========================================================================
-// AMBIL DATA TERBARU DARI SQL UNTUK DITAMPILKAN KE HALAMAN
+// AMBIL DATA TERBARU UNTUK HALAMAN
 // =========================================================================
 $ordersRes = supabaseQuery('GET', 'zalfa_orders?select=*&order=id.desc');
 $orders    = $ordersRes['data'] ?? [];
@@ -333,7 +333,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Depot Air Minum Zalfa (PHP &amp; SQL) — Segar &amp; Higienis</title>
+  <title>Zalfa Water — Depot Air Minum Isi Ulang Segar &amp; Higienis</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -360,10 +360,10 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
 <body class="antialiased selection:bg-sky-600 selection:text-white">
 
   <?php if ($flashMsg || $flashErr): ?>
-    <div id="php-toast" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white <?= $flashErr ? 'bg-rose-600' : 'bg-slate-900' ?>">
+    <div id="app-toast" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white <?= $flashErr ? 'bg-rose-600' : 'bg-slate-900' ?>">
       <?= h($flashErr ?: $flashMsg) ?>
     </div>
-    <script>setTimeout(() => { const t = document.getElementById('php-toast'); if (t) t.remove(); }, 3500);</script>
+    <script>setTimeout(() => { const t = document.getElementById('app-toast'); if (t) t.remove(); }, 3500);</script>
   <?php endif; ?>
 
   <!-- NAVBAR UTAMA -->
@@ -375,7 +375,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
         </div>
         <div>
           <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 block leading-none">Zalfa Water</span>
-          <span class="text-[11px] font-medium text-sky-600 block mt-0.5">Sistem PHP <?= phpversion() ?> &amp; PostgreSQL</span>
+          <span class="text-[11px] font-medium text-sky-600 block mt-0.5">Depot Air Minum RO &amp; Mineral</span>
         </div>
       </a>
 
@@ -411,7 +411,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
 
   <?php if ($view === 'admin' && $isAdmin): ?>
     <!-- =================================================================== -->
-    <!-- TAMPILAN ADMIN / KASIR (SERVER-SIDE PHP)                            -->
+    <!-- TAMPILAN ADMIN / KASIR                                              -->
     <!-- =================================================================== -->
     <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-xs no-print">
@@ -457,8 +457,8 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
           <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
             <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Pencatatan Pesanan (PHP Backend)</h2>
-              <p class="text-xs text-slate-500">Data dikirim via metode HTTP POST ke server PHP &amp; disimpan ke SQL</p>
+              <h2 class="text-lg font-extrabold text-slate-900">Pencatatan Pesanan Kasir</h2>
+              <p class="text-xs text-slate-500">Input transaksi datang langsung atau pesanan WhatsApp &amp; telepon</p>
             </div>
             <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">Stok: <strong><?= (int)$settings['stok_galon'] ?></strong> Galon</span>
           </div>
@@ -522,7 +522,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
               <label for="save_reg" class="text-xs text-slate-600 font-semibold cursor-pointer">Simpan ke Pelanggan Tetap &amp; perbarui saldo titipan</label>
             </div>
 
-            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm cursor-pointer">Simpan Data Pesanan (PHP)</button>
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm cursor-pointer">Simpan Data Pesanan</button>
           </form>
         </div>
 
@@ -531,7 +531,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">Pesanan Terbaru</h3>
-                <p class="text-xs text-slate-500">Query SQL: SELECT * FROM zalfa_orders</p>
+                <p class="text-xs text-slate-500">Daftar antrean dan transaksi masuk hari ini</p>
               </div>
               <form method="POST">
                 <input type="hidden" name="action" value="load_sample">
@@ -573,7 +573,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Manajemen Antrean &amp; Pembayaran</h2>
-            <p class="text-xs text-slate-500">Filter dan pembaruan status diproses langsung oleh PHP</p>
+            <p class="text-xs text-slate-500">Kelola status pengantaran dan pelunasan pembayaran pelanggan</p>
           </div>
           <form method="GET" class="flex flex-wrap items-center gap-2">
             <input type="hidden" name="view" value="admin">
@@ -599,7 +599,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
                 <th class="py-3 px-3.5">Layanan</th>
                 <th class="py-3 px-3.5">Pembayaran</th>
                 <th class="py-3 px-3.5">Status</th>
-                <th class="py-3 px-3.5 text-right">Aksi PHP</th>
+                <th class="py-3 px-3.5 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-sm">
@@ -677,7 +677,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
 
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
           <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-            <h3 class="text-base font-extrabold text-slate-900">Database Pelanggan &amp; Mutasi Titipan Galon</h3>
+            <h3 class="text-base font-extrabold text-slate-900">Data Pelanggan &amp; Saldo Titipan Galon</h3>
             <span class="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-900">Total Titipan: <?= (int)$totalTitipan ?> Galon</span>
           </div>
           <div class="overflow-x-auto mt-4">
@@ -817,7 +817,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
             Air Minum Isi Ulang Segar Langsung ke <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-blue-700">Depan Pintu Anda.</span>
           </h1>
           <p class="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            Pesan galon isi ulang kini lebih mudah tanpa perlu antre. Sistem berbasis PHP &amp; SQL kami otomatis menghitung biaya, memantau ketersediaan stok galon secara <em>real-time</em>, dan menjadwalkan pengantaran kurir untuk radius hingga 3 km.
+            Pesan galon isi ulang kini lebih mudah tanpa perlu antre. Sistem pemesanan kami otomatis menghitung total biaya, memantau ketersediaan stok galon secara <em>real-time</em>, dan menjadwalkan pengantaran kurir untuk radius hingga 3 km.
           </p>
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <a href="#pesan-galon" class="px-6 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-lg shadow-sky-600/25 transition">Pesan Galon Sekarang &rarr;</a>
@@ -880,8 +880,8 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
     <section id="keunggulan" class="py-12 bg-white border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-8">
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Standar Layanan &amp; Kualitas Sistem</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-2">Arsitektur Client-Server berbasis PHP &amp; SQL Cloud untuk keandalan data.</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Standar Layanan &amp; Kualitas Air</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-2">Komitmen kami menghadirkan air minum higienis dengan pelayanan cepat dan terpercaya.</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
@@ -889,8 +889,8 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
             <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Proses penyaringan berstandar kesehatan dengan sterilisasi sinar UV dan ozon untuk menjaga kesegaran setiap tetes air.</p>
           </div>
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <h3 class="text-base font-bold text-slate-900">Pemrosesan Server-Side PHP</h3>
-            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Validasi transaksi, perhitungan tarif, dan mutasi stok diproses aman di sisi server menggunakan PHP dan database SQL.</p>
+            <h3 class="text-base font-bold text-slate-900">Stok &amp; Tarif Otomatis</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Ketersediaan stok galon terpantau secara <em>real-time</em> dengan perhitungan biaya dan jadwal pengantaran yang akurat.</p>
           </div>
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80">
             <h3 class="text-base font-bold text-slate-900">Pelacakan Transparan</h3>
@@ -963,7 +963,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
 
         <div id="lacak-pesanan" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
           <div class="mb-5 pb-4 border-b border-slate-100">
-            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Live Tracking SQL</span>
+            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Live Tracking</span>
             <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Lacak Status Pesanan</h2>
             <p class="text-xs text-slate-500 mt-1">Cari nama pemesan untuk memeriksa progres pengantaran.</p>
           </div>
@@ -1004,34 +1004,43 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
   <?php endif; ?>
   </main>
 
-  <!-- FOOTER INFORMATIF -->
+  <!-- FOOTER -->
   <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="space-y-2">
-          <h3 class="text-base font-extrabold text-white">Zalfa Water</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <div class="md:col-span-7 space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <h3 class="text-base font-extrabold text-white">Zalfa Water</h3>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed max-w-md">
             Depot Air Minum Isi Ulang RO &amp; Mineral dengan filtrasi 8 tahap, sterilisasi UV &amp; Ozon, serta layanan antar cepat radius &le; 3 km.
           </p>
         </div>
-        <div class="space-y-2">
+
+        <div class="md:col-span-5 space-y-2.5">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Jam Operasional &amp; Tarif</h4>
-          <ul class="space-y-1.5 text-xs text-slate-400">
-            <li class="flex justify-between border-b border-slate-800 pb-1"><span>Setiap Hari</span><span class="font-bold text-slate-200">07.00 – 21.00 WIB</span></li>
-            <li class="flex justify-between border-b border-slate-800 pb-1"><span>Harga Isi Ulang (19L)</span><span class="font-bold text-sky-400"><?= formatRp($settings['harga_galon']) ?> / Galon</span></li>
-            <li class="flex justify-between"><span>Status Depot</span><span class="font-bold <?= $isOpen ? 'text-emerald-400' : 'text-rose-400' ?>"><?= $isOpen ? 'Sedang Buka' : 'Tutup Sementara' ?></span></li>
+          <ul class="space-y-2 text-xs text-slate-400">
+            <li class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span>Setiap Hari</span>
+              <span class="font-bold text-slate-200">07.00 – 21.00 WIB</span>
+            </li>
+            <li class="flex justify-between border-b border-slate-800 pb-1.5">
+              <span>Harga Isi Ulang (19L)</span>
+              <span class="font-bold text-sky-400"><?= formatRp($settings['harga_galon']) ?> / Galon</span>
+            </li>
+            <li class="flex justify-between">
+              <span>Status Depot</span>
+              <span class="font-bold <?= $isOpen ? 'text-emerald-400' : 'text-rose-400' ?>"><?= $isOpen ? 'Sedang Buka' : 'Tutup Sementara' ?></span>
+            </li>
           </ul>
         </div>
-        <div class="space-y-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Arsitektur Teknologi</h4>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Dikembangkan menggunakan <strong>PHP <?= phpversion() ?></strong>, <strong>PostgreSQL (Supabase)</strong>, <strong>Tailwind CSS</strong>, dan di-hosting melalui <strong>GitHub + Vercel</strong>.
-          </p>
-        </div>
       </div>
-      <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span>&copy; 2026 <strong class="text-slate-300">Isi Ulang Air Minum Zalfa (Zalfa Water)</strong></span>
-        <span>Sistem Informasi Manajemen &amp; Pemesanan Online (PHP &amp; SQL)</span>
+
+      <div class="mt-7 pt-4 border-t border-slate-800 text-center sm:text-left text-[11px] text-slate-500">
+        &copy; 2026 <strong class="text-slate-300">Isi Ulang Air Minum Zalfa (Zalfa Water)</strong>
       </div>
     </div>
   </footer>
@@ -1041,7 +1050,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
       <button type="button" onclick="document.getElementById('auth-modal').classList.add('hidden')" class="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
       <h2 class="text-lg font-extrabold text-slate-900">Dashboard Pengelola</h2>
-      <p class="text-xs text-slate-500 mb-5">Otorisasi Kasir &amp; Admin (PHP Cookie Session)</p>
+      <p class="text-xs text-slate-500 mb-5">Masuk ke panel kasir &amp; pengelolaan depot</p>
 
       <form method="POST" class="space-y-4">
         <input type="hidden" name="action" value="login">
