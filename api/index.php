@@ -961,7 +961,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
           </form>
         </div>
 
-        <div id="lacak-pesanan" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div id="lacak-pesanan" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm scroll-mt-12">
           <div class="mb-5 pb-4 border-b border-slate-100">
             <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Live Tracking</span>
             <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Lacak Status Pesanan</h2>
