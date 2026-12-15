@@ -1,4 +1,7 @@
 <?php
+error_reporting(0);
+ini_set('display_errors', '0');
+
 // =========================================================================
 // KONFIGURASI DATABASE SUPABASE (SQL) & OTENTIKASI PHP
 // =========================================================================
@@ -12,7 +15,6 @@ $COOKIE_TOKEN = hash('sha256', $ADMIN_USER . ':' . $ADMIN_PASS . ':zalfa_water_2
 
 $isAdmin = (isset($_COOKIE[$COOKIE_NAME]) && hash_equals($COOKIE_TOKEN, $_COOKIE[$COOKIE_NAME]));
 
-// Fungsi Helper cURL PHP untuk Komunikasi ke Database SQL Supabase
 function supabaseQuery($method, $endpoint, $payload = null) {
     global $SUPABASE_URL, $SUPABASE_KEY;
     $ch = curl_init($SUPABASE_URL . '/rest/v1/' . $endpoint);
@@ -30,7 +32,7 @@ function supabaseQuery($method, $endpoint, $payload = null) {
     }
     $res = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    unset($ch);
     return ['code' => $code, 'data' => json_decode($res, true)];
 }
 
@@ -48,7 +50,6 @@ function formatWaktu($iso) {
     return $ts ? date('d M, H:i', $ts) : h($iso);
 }
 
-// Ambil Pengaturan Awal dari Database SQL
 $setRes = supabaseQuery('GET', 'zalfa_settings?id=eq.1&select=*');
 $settings = (!empty($setRes['data'][0])) ? $setRes['data'][0] : [
     'stok_galon' => 25,
@@ -64,7 +65,6 @@ $isOpen = ($settings['is_open'] !== false);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
-    // 1. Login & Logout Admin
     if ($action === 'login') {
         $u = trim($_POST['username'] ?? '');
         $p = trim($_POST['password'] ?? '');
@@ -84,7 +84,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 2. Pemesanan Mandiri Pelanggan
     if ($action === 'public_order') {
         if (!$isOpen) {
             header('Location: /?err=Depot+sedang+tutup+sementara');
@@ -121,7 +120,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 3. Aksi Khusus Pengelola / Admin
     if ($isAdmin) {
         if ($action === 'admin_order') {
             $channel  = $_POST['channel'] ?? 'Pesan Online / WA';
@@ -298,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // =========================================================================
-// AMBIL DATA TERBARU DARI SQL UNTUK DITAMPILKAN KE HALAMAN (READ)
+// AMBIL DATA TERBARU DARI SQL UNTUK DITAMPILKAN KE HALAMAN
 // =========================================================================
 $ordersRes = supabaseQuery('GET', 'zalfa_orders?select=*&order=id.desc');
 $orders    = $ordersRes['data'] ?? [];
@@ -315,7 +313,6 @@ $flashMsg   = $_GET['msg'] ?? '';
 $flashErr   = $_GET['err'] ?? '';
 $loginErr   = isset($_GET['login_err']);
 
-// Hitung KPI Laporan di PHP
 $revenue = 0; $unpaidTotal = 0; $totalSold = 0;
 $deliveryCount = 0; $pickupCount = 0; $doneTx = 0; $pendingTx = 0;
 
@@ -331,8 +328,7 @@ foreach ($orders as $o) {
     else $pendingTx++;
 }
 $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
-?>
-<!DOCTYPE html>
+?><!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
@@ -343,14 +339,26 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    html, body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0f172a; color: #0f172a; overflow-x: hidden; }
-    .glass-nav { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
-    @media print { .no-print { display: none !important; } html, body { background-color: #fff; } }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      html, body { background-color: #ffffff; }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-sky-600 selection:text-white">
+<body class="antialiased selection:bg-sky-600 selection:text-white">
 
-  <!-- Notifikasi PHP Flash Message -->
   <?php if ($flashMsg || $flashErr): ?>
     <div id="php-toast" class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white <?= $flashErr ? 'bg-rose-600' : 'bg-slate-900' ?>">
       <?= h($flashErr ?: $flashMsg) ?>
@@ -399,7 +407,7 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
     </div>
   </header>
 
-  <main class="flex-1 bg-slate-50">
+  <main class="bg-slate-50">
 
   <?php if ($view === 'admin' && $isAdmin): ?>
     <!-- =================================================================== -->
@@ -798,9 +806,9 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
       </div>
     <?php endif; ?>
 
-    <section id="beranda" class="bg-gradient-to-b from-sky-50 via-white to-slate-50 pt-10 pb-16 sm:pt-16 sm:pb-20 border-b border-slate-200/70">
+    <section id="beranda" class="bg-gradient-to-b from-sky-50 via-white to-slate-50 pt-8 pb-12 sm:pt-12 sm:pb-16 border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-7 space-y-6">
+        <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/80 border border-sky-200 text-sky-800 text-xs font-bold">
             <span class="w-2 h-2 rounded-full bg-sky-600"></span>
             Higienis &bull; Sterilisasi UV &amp; Ozon &bull; Antar Cepat &le; 3 km
@@ -869,9 +877,9 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
     </section>
 
     <!-- Keunggulan -->
-    <section id="keunggulan" class="py-14 bg-white border-b border-slate-200/70">
+    <section id="keunggulan" class="py-12 bg-white border-b border-slate-200/70">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-10">
+        <div class="text-center max-w-2xl mx-auto mb-8">
           <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Standar Layanan &amp; Kualitas Sistem</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-2">Arsitektur Client-Server berbasis PHP &amp; SQL Cloud untuk keandalan data.</p>
         </div>
@@ -997,31 +1005,31 @@ $totalTitipan = array_sum(array_column($customers, 'saldo_titipan'));
   </main>
 
   <!-- FOOTER INFORMATIF -->
-  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 no-print mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="space-y-3">
+  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="space-y-2">
           <h3 class="text-base font-extrabold text-white">Zalfa Water</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
             Depot Air Minum Isi Ulang RO &amp; Mineral dengan filtrasi 8 tahap, sterilisasi UV &amp; Ozon, serta layanan antar cepat radius &le; 3 km.
           </p>
         </div>
-        <div class="space-y-2.5">
+        <div class="space-y-2">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Jam Operasional &amp; Tarif</h4>
           <ul class="space-y-1.5 text-xs text-slate-400">
-            <li class="flex justify-between border-b border-slate-800 pb-1.5"><span>Setiap Hari</span><span class="font-bold text-slate-200">07.00 – 21.00 WIB</span></li>
-            <li class="flex justify-between border-b border-slate-800 pb-1.5"><span>Harga Isi Ulang (19L)</span><span class="font-bold text-sky-400"><?= formatRp($settings['harga_galon']) ?> / Galon</span></li>
+            <li class="flex justify-between border-b border-slate-800 pb-1"><span>Setiap Hari</span><span class="font-bold text-slate-200">07.00 – 21.00 WIB</span></li>
+            <li class="flex justify-between border-b border-slate-800 pb-1"><span>Harga Isi Ulang (19L)</span><span class="font-bold text-sky-400"><?= formatRp($settings['harga_galon']) ?> / Galon</span></li>
             <li class="flex justify-between"><span>Status Depot</span><span class="font-bold <?= $isOpen ? 'text-emerald-400' : 'text-rose-400' ?>"><?= $isOpen ? 'Sedang Buka' : 'Tutup Sementara' ?></span></li>
           </ul>
         </div>
-        <div class="space-y-2.5">
+        <div class="space-y-2">
           <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Arsitektur Teknologi</h4>
           <p class="text-xs text-slate-400 leading-relaxed">
             Dikembangkan menggunakan <strong>PHP <?= phpversion() ?></strong>, <strong>PostgreSQL (Supabase)</strong>, <strong>Tailwind CSS</strong>, dan di-hosting melalui <strong>GitHub + Vercel</strong>.
           </p>
         </div>
       </div>
-      <div class="mt-8 pt-5 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
         <span>&copy; 2026 <strong class="text-slate-300">Isi Ulang Air Minum Zalfa (Zalfa Water)</strong></span>
         <span>Sistem Informasi Manajemen &amp; Pemesanan Online (PHP &amp; SQL)</span>
       </div>
